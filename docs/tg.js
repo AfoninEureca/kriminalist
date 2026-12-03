@@ -3,7 +3,8 @@
 (function () {
   'use strict';
   var tg = window.Telegram && window.Telegram.WebApp;
-  if (!tg || !tg.initData) return;
+  // Keyboard-button Mini Apps may have empty initData and still support sendData.
+  if (!tg) return;
   var root = document.documentElement, scene = window.KONTUR_SCENE || 0;
   try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) { /* старый клиент */ }
   function theme() {
