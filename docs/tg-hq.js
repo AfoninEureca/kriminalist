@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   var tg = window.Telegram && window.Telegram.WebApp;
-  if (!tg || !tg.initData) return;
+  // Keyboard-button Mini Apps may have empty initData and still support sendData.
+  if (!tg) return;
   try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   try { tg.BackButton.show(); tg.BackButton.onClick(function () { location.href = 'index.html'; }); } catch (e) {}
   var shown = false;
