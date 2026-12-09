@@ -22,6 +22,8 @@ from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
+from aiogram.client.session.aiohttp import AiohttpSession
+from protocols import check_night_protocol
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
@@ -51,6 +53,7 @@ STORIES_PER_DAY = 3     # защита от потока сообщений
 RANKS = [(0, 'Стажёр центра'), (10, 'Младший сыщик'), (30, 'Сыщик'), (60, 'Старший сыщик'), (120, 'Эксперт центра')]
 
 SCENES = {
+    81: 'Ночной доступ — 3D',
     2: 'Ноутбук без владельца', 3: 'Обновление, которое открыло дверь', 4: 'Телефон сотрудника',
     5: 'Гостевая сеть', 6: 'Двойник приложения', 7: 'Склеенные следы', 8: 'Свой среди своих',
     9: 'Срочный платёж', 10: 'Голос директора', 11: 'Поставщик поставщика',
@@ -167,7 +170,7 @@ def find_operational(text: str) -> list:
 
 # ───────────────────────── клавиатуры ─────────────────────────
 def main_kb() -> ReplyKeyboardMarkup:
-    first = [KeyboardButton(text='🎮 Играть', web_app=WebAppInfo(url=WEBAPP_URL + '/index.html'))] if WEBAPP_URL \
+    first = [KeyboardButton(text='🎮 Играть', web_app=WebAppInfo(url=WEBAPP_URL + '/index.html?v=3d-protocol-2'))] if WEBAPP_URL \
         else [KeyboardButton(text='📚 Сцены')]
     return ReplyKeyboardMarkup(resize_keyboard=True, is_persistent=True, keyboard=[
         first,
@@ -271,6 +274,8 @@ async def web_app_data(m: Message):
     touch_user(m.from_user)
     try:
         d = json.loads(m.web_app_data.data)
+        if not isinstance(d, dict):
+            raise ValueError('Expected an object')
         scene, win, stars = int(d.get('s', 0)), int(bool(d.get('w'))), max(0, min(3, int(d.get('st', 0))))
         prot = str(d.get('p', ''))[:3500]
     except (ValueError, TypeError):
@@ -279,6 +284,13 @@ async def web_app_data(m: Message):
     if scene not in SCENES:
         await m.answer('Неизвестная сцена.')
         return
+    review = ''
+    if scene == 81:
+        try:
+            win, stars, prot, review = check_night_protocol(d)
+        except (ValueError, TypeError) as exc:
+            await m.answer('Протокол не принят: ' + html.escape(str(exc)))
+            return
     uid = m.from_user.id
     with db() as con:
         best = con.execute('SELECT COALESCE(MAX(stars),0) FROM runs WHERE user_id=? AND scene=?', (uid, scene)).fetchone()[0]
@@ -289,7 +301,7 @@ async def web_app_data(m: Message):
         add_points(uid, gain, f'Сцена {scene}: лучший результат {stars}★', f'scene:{scene}')
     head = f'Сцена {scene} «{SCENES[scene]}»: ' + (f'закрыто, {"★" * stars}{"☆" * (3 - stars)}' if win else 'дело не закрыто')
     more = f'\nНовый рекорд по сцене: +{gain} б.' if gain else ('\nРекорд по сцене не побит.' if win else '\nПопробуйте ещё раз: протокол сохранён.')
-    await m.answer(f'{head}{more}\nВсего баллов: <b>{total(uid)}</b>.', reply_markup=main_kb())
+    await m.answer(f'{head}{more}' + (f'\nПроверка: {html.escape(review)}' if review else '') + f'\nВсего баллов: <b>{total(uid)}</b>.', reply_markup=main_kb())
 
 
 # ───────────────────────── баллы и рейтинг ─────────────────────────
@@ -725,7 +737,9 @@ async def myid(m: Message):
 # ───────────────────────── запуск ─────────────────────────
 def build() -> tuple[Bot, Dispatcher]:
     init_db()
-    bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    proxy = os.getenv('TELEGRAM_PROXY_URL', '').strip()
+    session = AiohttpSession(proxy=proxy) if proxy else AiohttpSession()
+    bot = Bot(BOT_TOKEN, session=session, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
     return bot, dp
