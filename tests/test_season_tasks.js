@@ -22,3 +22,19 @@ for(const id of [4,5,6,7,8]){
  const {C,S}=setup(6);plans(S,C);S.extra.differences=[1,2,3,4,5];S.extra.proof='0';assert(!tasks.validate('sw',S,C),'matching icon is not proof');
 }
 console.log('PASS: all five cases, distinct tasks, valid/invalid conclusions, snapshot order, Wi-Fi, permissions, traffic, signatures, sources, matrix');
+
+{
+ const {C,S}=setup(4);
+ let ui=tasks.render('sw',S,C);
+ assert(ui.indexOf('data-key="M3"')<ui.indexOf('data-task="permission"'),'snapshot action is before permissions');
+ assert.equal((ui.match(/data-task="permission" disabled/g)||[]).length,25,'all permission buttons visibly locked until snapshot');
+ for(const key of ['M1','M2','M3'])assert(!tasks.action({dataset:{task:'plan',key}},S,C).error);
+ ui=tasks.render('sw',S,C);
+ assert(!ui.includes('data-task="permission" disabled'),'snapshot unlocks controls');
+ const toggle={dataset:{task:'permission',key:'0',value:'sms'}};
+ assert(!tasks.action(toggle,S,C).error);assert(!S.extra.perms[0].includes('sms'),'extra permission can be disabled');
+ tasks.action(toggle,S,C);assert(S.extra.perms[0].includes('sms'),'permission can be re-enabled');
+ const restored=JSON.parse(JSON.stringify(S));tasks.init(restored,C);
+ assert(restored.steps.includes('M3'));assert(restored.extra.perms[0].includes('sms'),'saved state survives reload');
+ console.log('PASS: scene 4 visible lock, preparation order, unlock, toggles and restored progress');
+}

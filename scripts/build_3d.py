@@ -53,7 +53,7 @@ def original(number, title):
              "<main id=\"app\"></main><div id=\"toast\" role=\"status\"></div>"
              "<dialog id=\"document\"><div id=\"document-content\"></div></dialog>"
              "<script>window.CASE=" + payload + ";</script>"
-             "<script src=\"3d/season-tasks.js?v=season-1\"></script>"
+             "<script src=\"3d/season-tasks.js?v=permissions-2\"></script>"
              "<script src=\"3d/case-ui.js?v=season-1\"></script></body></html>")
     wrap(inner, number, title, f'scene-{number:02}-3d.html')
 
