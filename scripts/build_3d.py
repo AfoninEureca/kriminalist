@@ -23,12 +23,12 @@ def night():
     inner = (ASSETS / 'night-case.html').read_text(encoding='utf-8')
     inner = inner.replace('Скопировать протокол', 'Отправить боту на проверку')
     inner = inner.replace('Протокол можно отправить боту обычным сообщением. Новый эпизод хранит прогресс на этом устройстве; баллы старых сцен не изменяются.',
-        'Откройте игру через «🎮 Играть» в чате с ботом. После отправки Telegram закроет игру, а бот пришлёт результат проверки. Для сцены 81 нужен обновлённый bot.py.')
+        'Откройте игру через «🎮 Играть» в чате с ботом. После отправки Telegram закроет игру, а бот пришлёт результат проверки. Для сцены 1 нужен обновлённый bot.py.')
     start = inner.index("case 'export':")
     end = inner.index("break;}});", start)
     inner = inner[:start] + """case 'export':{
       if(!S.finished||!C.ready(S))return;
-      const payload={t:'run',s:81,w:S.finished.correct?1:0,st:S.finished.stars,p:protocol(),schema:'night-v1',
+      const payload={t:'run',s:1,w:S.finished.correct?1:0,st:S.finished.stars,p:protocol(),schema:'night-v1',
        checks:{act:S.act,labs:S.labs,hwSeen:S.hwSeen,swSteps:S.swSteps,order:S.order,answer:S.answer,supports:S.supports,mistakes:S.mistakes}};
       window.parent.postMessage({type:'night-protocol',payload},location.origin);
     }""" + inner[end:]
@@ -36,7 +36,7 @@ def night():
 window.addEventListener('message',e=>{if(e.source!==window.parent||e.data?.type!=='night-protocol-status')return;const el=document.getElementById('telegram-status');if(el)el.textContent=e.data.message;toast(e.data.message);});
 setSound();render();""")
     inner = inner.replace('После назначения переключитесь в «Мир инженера» сверху.', 'После назначения вернитесь на карту и пройдите в лаборатории.')
-    wrap(inner, 81, 'Ночной доступ', 'scene-night-access-3d.html')
+    wrap(inner, 1, 'Ночной доступ', 'scene-night-access-3d.html')
 
 THEME = """<style>
 :root{--bg:#101b25;--paper:#182b38;--ink:#e7eff0;--ink2:#a9bec9;--rule:#415866;--sig:#c8df8a;--card:#1c3342;color-scheme:dark}
@@ -49,6 +49,8 @@ body{background:#101b25!important;color:#e7eff0!important;font-family:system-ui,
 
 def original(number, title):
     original = (DOCS / f'scene-{number:02}.html').read_text(encoding='utf-8')
+    if number == 2:
+        original = original.replace('предприятие из дела о камере', 'предприятие из дела «Ночной доступ»')
     # Telegram runs in the outer page, never inside the embedded game.
     original = re.sub(r'<script src="(?:https://telegram.org/js/telegram-web-app.js|tg.js)"></script>', '', original)
     original = original.replace('</head>', THEME + '</head>')

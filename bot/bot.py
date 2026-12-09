@@ -53,7 +53,7 @@ STORIES_PER_DAY = 3     # защита от потока сообщений
 RANKS = [(0, 'Стажёр центра'), (10, 'Младший сыщик'), (30, 'Сыщик'), (60, 'Старший сыщик'), (120, 'Эксперт центра')]
 
 SCENES = {
-    81: 'Ночной доступ — 3D',
+    1: 'Ночной доступ — 3D',
     2: 'Ноутбук без владельца', 3: 'Обновление, которое открыло дверь', 4: 'Телефон сотрудника',
     5: 'Гостевая сеть', 6: 'Двойник приложения', 7: 'Склеенные следы', 8: 'Свой среди своих',
     9: 'Срочный платёж', 10: 'Голос директора', 11: 'Поставщик поставщика',
@@ -170,7 +170,7 @@ def find_operational(text: str) -> list:
 
 # ───────────────────────── клавиатуры ─────────────────────────
 def main_kb() -> ReplyKeyboardMarkup:
-    first = [KeyboardButton(text='🎮 Играть', web_app=WebAppInfo(url=WEBAPP_URL + '/index.html?v=3d-protocol-2'))] if WEBAPP_URL \
+    first = [KeyboardButton(text='🎮 Играть', web_app=WebAppInfo(url=WEBAPP_URL + '/index.html?v=3d-protocol-3'))] if WEBAPP_URL \
         else [KeyboardButton(text='📚 Сцены')]
     return ReplyKeyboardMarkup(resize_keyboard=True, is_persistent=True, keyboard=[
         first,
@@ -278,6 +278,8 @@ async def web_app_data(m: Message):
             raise ValueError('Expected an object')
         scene, win, stars = int(d.get('s', 0)), int(bool(d.get('w'))), max(0, min(3, int(d.get('st', 0))))
         prot = str(d.get('p', ''))[:3500]
+        if scene == 81 and d.get('schema') == 'night-v1':
+            scene = 1  # Compatibility with the first published 3D protocol.
     except (ValueError, TypeError):
         await m.answer('Не удалось прочитать протокол. Попробуйте ещё раз.')
         return
@@ -285,7 +287,7 @@ async def web_app_data(m: Message):
         await m.answer('Неизвестная сцена.')
         return
     review = ''
-    if scene == 81:
+    if scene == 1:
         try:
             win, stars, prot, review = check_night_protocol(d)
         except (ValueError, TypeError) as exc:
