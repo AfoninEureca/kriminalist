@@ -41,6 +41,7 @@ setSound();render();""")
 
 def original(number, title):
     stories = json.loads((ASSETS / 'stories.json').read_text(encoding='utf-8'))
+    stories.update(json.loads((ASSETS / 'season-stories.json').read_text(encoding='utf-8')))
     sources = json.loads((ASSETS / 'source-cases.json').read_text(encoding='utf-8'))
     pack = stories[str(number)]
     pack['source'] = sources[str(number)]
@@ -48,15 +49,18 @@ def original(number, title):
     inner = ("<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\">"
              "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
              "<title>" + html.escape(title) + "</title>"
-             "<link rel=\"stylesheet\" href=\"3d/case-ui.css?v=4\"></head><body>"
+             "<link rel=\"stylesheet\" href=\"3d/case-ui.css?v=season-1\"></head><body>"
              "<main id=\"app\"></main><div id=\"toast\" role=\"status\"></div>"
              "<dialog id=\"document\"><div id=\"document-content\"></div></dialog>"
              "<script>window.CASE=" + payload + ";</script>"
-             "<script src=\"3d/case-ui.js?v=4\"></script></body></html>")
+             "<script src=\"3d/season-tasks.js?v=season-1\"></script>"
+             "<script src=\"3d/case-ui.js?v=season-1\"></script></body></html>")
     wrap(inner, number, title, f'scene-{number:02}-3d.html')
 
 if __name__ == '__main__':
     night()
     original(2, 'Ноутбук без владельца')
     original(3, 'Обновление, которое открыло дверь')
-    print('Built Night Access and original scenes 2, 3 in 3D.')
+    for number, title in [(4, 'Телефон сотрудника'), (5, 'Гостевая сеть'), (6, 'Двойник приложения'), (7, 'Склеенные следы'), (8, 'Свой среди своих')]:
+        original(number, title)
+    print('Built all eight season-one 3D scenes.')
